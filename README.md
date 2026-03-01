@@ -38,7 +38,7 @@ O objetivo é partir da concepção da interface (1B) até a construção de um 
 
 ## Design & Protótipo (D1)
 * O protótipo de alta fidelidade foi desenvolvido para garantir a melhor experiência de usabilidade e fidelidade visual.
-* **Link do Protótipo (Figma):** 
+* **Link do Protótipo (Figma): https://www.figma.com/design/t01MNLOX6Zg3Kfx4nwKXH4/Projeto-BusCall?node-id=1-11&m=dev&t=eIKZhVTJfNDAGhh7-1** 
 
 ---
 
