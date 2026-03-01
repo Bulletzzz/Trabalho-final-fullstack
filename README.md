@@ -46,7 +46,7 @@ O **BusCall** é um Software as a Service (SaaS) desenvolvido para o Desafio de 
 
 1. **Clone o repositório:**
    ```bash
-   git clone [https://github.com/seu-usuario/seu-repo.git](https://github.com/seu-usuario/seu-repo.git)
+   git clone (https://github.com/Bulletzzz/Trabalho-final-fullstack.git)
 
 2. **Instale as dependências:**
    ```bash
