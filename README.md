@@ -3,7 +3,7 @@
 ## Sobre o Projeto (D1: Kickoff)
 O **BusCall** é um Software as a Service (SaaS) desenvolvido para o Desafio de Engenharia SaaS. O projeto foi criado com o objetivo de auxiliar donos de viações de ônibus que necessitam de melhores capacidades administrativas para os seus veículos.
 
-[cite_start]O objetivo é partir da concepção da interface (1B) até a construção de um ecossistema Full-stack robusto e persistente (2B).[cite: 2].
+O objetivo é partir da concepção da interface (1B) até a construção de um ecossistema Full-stack robusto e persistente (2B).
 
 ---
 
