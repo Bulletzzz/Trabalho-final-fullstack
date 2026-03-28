@@ -1,34 +1,75 @@
+"use client";
+
 import { Title } from "@/components/atoms/Title";
-import { LinkButton } from "@/components/atoms/LinkButton";
 import { Input } from "@/components/atoms/Input";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Save } from "lucide-react";
+import Link from "next/link";
+
+const clienteSchema = z.object({
+  nome: z.string().min(3, "Mínimo de 3 caracteres"),
+  telefone: z.string().min(10, "Telefone inválido"),
+  cpf: z.string().min(11, "CPF inválido"),
+  onibus: z.string().optional()
+});
+
+type ClienteForm = z.infer<typeof clienteSchema>;
 
 export default function CriarClientePage() {
-  return (
-    <div className="p-10">
-      <LinkButton href="/clientes" variant="secondary">Voltar</LinkButton>
-      
-      <div className="mt-8">
-        <Title>Criar cliente</Title>
-        
-        <form className="max-w-md bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <Input label="Nome" name="nome" type="text" />
-          <Input label="Telefone" name="telefone" type="text" />
-          <Input label="CPF" name="cpf" type="text" />
-          
-          <div className="mb-4">
-            <label className="block mb-1 font-semibold">Ônibus:</label>
-            <select className="w-full p-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-[#4e3e9e]">
-              <option value="">Nenhum</option>
-              <option value="1">101 - ABC1234</option>
-              <option value="2">205 - XYZ9876</option>
-            </select>
-          </div>
+  const router = useRouter();
+  
+  const { register, handleSubmit, formState: { errors } } = useForm<ClienteForm>({
+    resolver: zodResolver(clienteSchema)
+  });
 
-          <button type="button" className="bg-[#4e3e9e] text-white font-bold py-2 px-4 rounded mt-4 w-full hover:bg-indigo-700 transition-colors">
-            Salvar Cliente
-          </button>
-        </form>
-      </div>
+  const onSubmit = (data: ClienteForm) => {
+    const clientesAtuais = JSON.parse(localStorage.getItem("clientes") || "[]");
+    const novoCliente = { id: Date.now(), ...data };
+    localStorage.setItem("clientes", JSON.stringify([...clientesAtuais, novoCliente]));
+    router.push("/clientes");
+  };
+
+  return (
+    <div className="p-10 max-w-3xl mx-auto">
+      <Link href="/clientes" className="flex items-center gap-2 text-gray-500 hover:text-[#4e3e9e] font-medium mb-6 w-fit transition-colors">
+        <ArrowLeft size={20} />
+        Voltar para a lista
+      </Link>
+      
+      <Title>Criar Novo Cliente</Title>
+      
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 bg-white p-8 rounded-xl shadow-sm border border-gray-200">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="md:col-span-2">
+            <Input 
+              label="Nome Completo" 
+              type="text" 
+              {...register("nome")} 
+              error={errors.nome?.message}
+            />
+          </div>
+          <Input 
+            label="Telefone (WhatsApp)" 
+            type="text" 
+            {...register("telefone")} 
+            error={errors.telefone?.message}
+          />
+          <Input 
+            label="CPF" 
+            type="text" 
+            {...register("cpf")} 
+            error={errors.cpf?.message}
+          />
+        </div>
+        
+        <button type="submit" className="flex items-center justify-center gap-2 bg-[#4e3e9e] text-white font-semibold py-3 px-6 rounded-xl mt-8 w-full hover:bg-[#3d307a] hover:shadow-md transition-all">
+          <Save size={20} />
+          Salvar Cliente
+        </button>
+      </form>
     </div>
   );
 }

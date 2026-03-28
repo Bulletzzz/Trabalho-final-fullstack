@@ -1,120 +1,213 @@
 "use client";
 
 import { Title } from "@/components/atoms/Title";
-import { useState } from "react";
-import { Check, Lock } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Check, Lock, ChevronDown, ChevronUp } from "lucide-react";
+import { Toast } from "@/components/atoms/Toast";
+
+interface Cliente {
+  id: number;
+  nome: string;
+  telefone: string;
+  onibus?: string;
+}
+
+interface Onibus {
+  id: number;
+  numero: string;
+  placa: string;
+  capacidade: number;
+}
 
 export default function ViagemPage() {
   const [openEspera, setOpenEspera] = useState(false);
   const [openOnibus, setOpenOnibus] = useState<number | null>(null);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [todosOnibus, setTodosOnibus] = useState<Onibus[]>([]);
+  const [enviando, setEnviando] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
-  const filaEspera = [
-    { id: 1, nome: "João Silva" },
-    { id: 2, nome: "Lucas Mendes" }
-  ];
-
-  const todosOnibus = [
-    { id: 1, numero: "101", placa: "ABC1234" },
-    { id: 2, numero: "205", placa: "XYZ9876" }
-  ];
-
-  const viagens = [
-    {
-      id: 1,
-      numero: "101",
-      placa: "ABC1234",
-      capacidade: 40,
-      clientes: [
-        { id: 3, nome: "Maria Oliveira", onibusId: 1 }
-      ]
-    }
-  ];
+  useEffect(() => {
+    const clientesSalvos = JSON.parse(localStorage.getItem("clientes") || "[]");
+    const onibusSalvos = JSON.parse(localStorage.getItem("onibus") || "[]");
+    setClientes(clientesSalvos);
+    setTodosOnibus(onibusSalvos);
+  }, []);
 
   const toggleOnibus = (id: number) => {
     setOpenOnibus(openOnibus === id ? null : id);
   };
 
-  return (
-    <div className="p-10">
-      <Title>10 de Março de 2026</Title>
+  const handleMudarOnibus = (clienteId: number, novoOnibusId: string) => {
+    setClientes(clientes.map(c => 
+      c.id === clienteId ? { ...c, onibus: novoOnibusId } : c
+    ));
+  };
 
-      <form className="mt-8">
-        <button type="button" className="flex items-center justify-center gap-2 bg-[#4e3e9e] text-white font-bold py-3 px-4 rounded mb-5 hover:bg-indigo-700 transition-colors w-64">
+  const salvarAlteracoes = () => {
+    localStorage.setItem("clientes", JSON.stringify(clientes));
+    setToast({ message: "Alterações salvas com sucesso!", type: "success" });
+  };
+
+  const confirmarViagem = async () => {
+    setEnviando(true);
+    let enviados = 0;
+
+    for (const onibus of viagens) {
+      for (const cliente of onibus.clientesAlocados) {
+        if (cliente.telefone) {
+          try {
+            const numeroLimpo = cliente.telefone.replace(/\D/g, '');
+            await fetch("/api/whatsapp", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                telefone: `55${numeroLimpo}`,
+                nome: cliente.nome,
+              }),
+            });
+            enviados++;
+          } catch (error) {
+            console.error(error);
+          }
+        }
+      }
+    }
+
+    setEnviando(false);
+    setToast({ message: `Viagem confirmada! ${enviados} mensagens enviadas.`, type: "success" });
+  };
+
+  const filaEspera = clientes.filter((c) => !c.onibus);
+
+  const viagens = todosOnibus.map((bus) => ({
+    ...bus,
+    clientesAlocados: clientes.filter((c) => c.onibus === bus.id.toString())
+  })).filter((bus) => bus.clientesAlocados.length > 0);
+
+  return (
+    <div className="p-10 max-w-5xl mx-auto">
+      <Title>Gestão de Viagens - 10 de Março</Title>
+
+      <div className="flex gap-4 mb-8">
+        <button 
+          type="button" 
+          onClick={salvarAlteracoes}
+          className="flex items-center justify-center gap-2 bg-[#4e3e9e] text-white font-semibold py-3 px-6 rounded-xl shadow-sm hover:bg-[#3d307a] hover:shadow-md transition-all w-auto"
+        >
           <Check size={20} />
-          Salvar Todas as Alterações
+          Salvar Alterações
         </button>
 
-        <div className="border border-[#ff9800] bg-[#fff8e1] rounded-lg mb-5">
+        <button 
+          type="button" 
+          onClick={confirmarViagem}
+          disabled={enviando}
+          className="flex items-center justify-center gap-2 border-2 border-[#4e3e9e] bg-white text-[#4e3e9e] font-semibold py-3 px-6 rounded-xl shadow-sm hover:bg-[#4e3e9e] hover:text-white transition-all w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Lock size={20} />
+          {enviando ? "Enviando..." : "Confirmar Viagem"}
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-6">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
           <div 
-            className="p-3 cursor-pointer"
+            className="p-5 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition-colors"
             onClick={() => setOpenEspera(!openEspera)}
           >
-            <h2 className="text-2xl font-bold m-0">Aguardando Ônibus</h2>
-            <p className="m-0"><strong>Total:</strong> {filaEspera.length} passageiros aguardando (Clique para expandir)</p>
+            <div>
+              <h2 className="text-xl font-bold text-gray-800 m-0">Aguardando Ônibus</h2>
+              <p className="text-sm text-gray-500 mt-1">
+                {filaEspera.length} passageiros na fila de espera
+              </p>
+            </div>
+            {openEspera ? <ChevronUp className="text-gray-400" /> : <ChevronDown className="text-gray-400" />}
           </div>
           
           {openEspera && (
-            <div className="p-3 border-t border-[#ff9800]">
-              <ul className="list-none p-0 m-0">
-                {filaEspera.map(v => (
-                  <li key={v.id} className="mb-2">
-                    <strong>Cliente:</strong> {v.nome}
-                    <select className="ml-2 p-1 border rounded bg-white">
-                      <option value="">-- Manter na Espera --</option>
-                      {todosOnibus.map(o => (
-                        <option key={o.id} value={o.id}>{o.numero} - {o.placa}</option>
-                      ))}
-                    </select>
-                  </li>
-                ))}
-              </ul>
+            <div className="p-5 border-t border-gray-100 bg-gray-50">
+              {filaEspera.length === 0 ? (
+                <p className="text-gray-500 text-sm">Nenhum passageiro na fila.</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {filaEspera.map(v => (
+                    <div key={v.id} className="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                      <span className="font-medium text-gray-700">{v.nome}</span>
+                      <select 
+                        className="p-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#4e3e9e] min-w-[200px]"
+                        value={v.onibus || ""}
+                        onChange={(e) => handleMudarOnibus(v.id, e.target.value)}
+                      >
+                        <option value="">Mantido na Espera</option>
+                        {todosOnibus.map(o => (
+                          <option key={o.id} value={o.id.toString()}>{o.numero} - {o.placa}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {viagens.map((dados) => {
-          const isLotado = dados.capacidade < dados.clientes.length;
-          const headerClass = isLotado 
-            ? "border-2 border-[#e77272] bg-[#ffe1e1]" 
-            : "border border-[#2f265f] bg-[#c5beeb]";
-
+          const isLotado = dados.capacidade < dados.clientesAlocados.length;
+          const borderColor = isLotado ? "border-red-300" : "border-[#4e3e9e]/30";
+          const bgColor = isLotado ? "bg-red-50" : "bg-white";
+          
           return (
-            <div key={dados.id} className="border border-gray-300 rounded-lg mb-5">
+            <div key={dados.id} className={`border ${borderColor} ${bgColor} rounded-xl shadow-sm overflow-hidden transition-all`}>
               <div 
-                className={`p-3 rounded-lg cursor-pointer ${headerClass}`}
+                className="p-5 flex justify-between items-center cursor-pointer hover:opacity-90 transition-opacity"
                 onClick={() => toggleOnibus(dados.id)}
               >
-                <h2 className="text-2xl font-bold m-0">{dados.numero}</h2>
-                <p className="m-0">{dados.placa}</p>
-                <p className="m-0 text-[#2b2552]"><strong>Lotação:</strong> {dados.clientes.length} / {dados.capacidade}</p>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-800 m-0">Ônibus {dados.numero}</h2>
+                  <p className="text-sm text-gray-500 mt-1">Placa: {dados.placa}</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className={`px-3 py-1 rounded-full text-sm font-semibold ${isLotado ? "bg-red-100 text-red-700" : "bg-[#4e3e9e]/10 text-[#4e3e9e]"}`}>
+                    Lotação: {dados.clientesAlocados.length} / {dados.capacidade}
+                  </div>
+                  {openOnibus === dados.id ? <ChevronUp className="text-gray-400" /> : <ChevronDown className="text-gray-400" />}
+                </div>
               </div>
 
               {openOnibus === dados.id && (
-                <div className="p-3">
-                  <ul className="list-none p-0 m-0">
-                    {dados.clientes.map(v => (
-                      <li key={v.id} className="mb-2">
-                        <strong>Cliente:</strong> {v.nome}
-                        <select className="ml-2 p-1 border rounded bg-white" defaultValue={v.onibusId}>
-                          <option value="">-- Remover do Ônibus (Fila) --</option>
+                <div className="p-5 border-t border-gray-100 bg-gray-50/50">
+                  <div className="flex flex-col gap-3">
+                    {dados.clientesAlocados.map(v => (
+                      <div key={v.id} className="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                        <span className="font-medium text-gray-700">{v.nome}</span>
+                        <select 
+                          className="p-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#4e3e9e] min-w-[200px]" 
+                          value={v.onibus || ""}
+                          onChange={(e) => handleMudarOnibus(v.id, e.target.value)}
+                        >
+                          <option value="">Remover (Voltar pra Fila)</option>
                           {todosOnibus.map(o => (
-                            <option key={o.id} value={o.id}>{o.numero} - {o.placa}</option>
+                            <option key={o.id} value={o.id.toString()}>{o.numero} - {o.placa}</option>
                           ))}
                         </select>
-                      </li>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               )}
             </div>
           );
         })}
-      </form>
+      </div>
 
-      <button type="button" className="flex items-center justify-center gap-2 border border-[#2f265f] bg-white text-[#2f265f] font-bold py-3 px-4 rounded mt-3 hover:bg-[#2f265f] hover:text-white transition-colors w-64">
-        <Lock size={20} />
-        Confirmar viagem
-      </button>
+      {toast && (
+        <Toast 
+          message={toast.message} 
+          type={toast.type} 
+          onClose={() => setToast(null)} 
+        />
+      )}
     </div>
   );
 }
