@@ -43,7 +43,7 @@ O protótipo de alta fidelidade foi desenvolvido no Figma/Penpot para garantir f
 ---
 
 ## Video de Apresentação
-* **Link do Vídeo:** 
+* **Link do Vídeo:** https://youtu.be/I3h7kyZVD8w
 
 ---
 
